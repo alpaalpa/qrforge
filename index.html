@@ -92,6 +92,23 @@
           <button class="color-swatch" data-color="#c0a987" style="background:#c0a987;" aria-label="Sand" title="Sand"></button>
           <button class="color-swatch" data-color="#F5D0C9" style="background:#F5D0C9;" aria-label="Blush" title="Blush"></button>
         </div>
+        <div class="custom-color-row">
+          <label class="custom-color-chip" id="custom-color-chip" title="Open colour picker">
+            <input type="color" id="custom-color-picker" value="#0d1c14" aria-label="Pick a custom colour">
+            <span class="custom-color-preview" id="custom-color-preview"></span>
+          </label>
+          <input
+            class="input custom-color-input"
+            id="custom-color-input"
+            type="text"
+            placeholder="#F5D0C9"
+            maxlength="7"
+            autocomplete="off"
+            spellcheck="false"
+            aria-label="Custom hex colour code"
+            title="Type any hex colour, e.g. #F5D0C9"
+          >
+        </div>
       </div>
       <div class="option-group option-group-logo">
         <span class="option-label">Logo</span>

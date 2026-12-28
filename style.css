@@ -278,6 +278,43 @@ main {
 .color-swatch:hover { transform: scale(1.12); }
 .color-swatch.active { border-color: var(--color-primary); }
 
+.custom-color-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-1);
+}
+.custom-color-chip {
+  position: relative;
+  width: 28px; height: 28px;
+  flex-shrink: 0;
+  border-radius: var(--radius-sm);
+  border: 2px solid transparent;
+  cursor: pointer;
+  transition: border-color var(--transition);
+}
+.custom-color-chip.active { border-color: var(--color-primary); }
+.custom-color-chip input[type="color"] {
+  position: absolute; inset: 0;
+  width: 100%; height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.custom-color-preview {
+  position: absolute; inset: 0;
+  border-radius: calc(var(--radius-sm) - 2px);
+  border: 1px solid var(--color-border);
+  pointer-events: none;
+}
+.custom-color-input {
+  flex: none;
+  width: 11ch;
+  padding: var(--space-1) var(--space-2);
+  font-size: var(--text-sm);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+.custom-color-input.invalid { border-color: var(--color-error); }
+
 /* ── QR output area ── */
 .output-area {
   width: 100%; max-width: 520px;

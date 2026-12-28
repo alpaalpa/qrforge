@@ -20,7 +20,8 @@
   }
 
   // ── State ──
-  let selectedColor = '#000000';
+  const activeSwatch = document.querySelector('.color-swatch.active');
+  let selectedColor = activeSwatch ? activeSwatch.dataset.color : '#000000';
   let currentQR = null;
   let logoEnabled = false;
   let logoImage = null;
@@ -38,15 +39,59 @@
   const logoInput   = document.getElementById('logo-file-input');
   const logoFileName = document.getElementById('logo-file-name');
 
-  // ── Color swatches ──
-  document.querySelectorAll('.color-swatch').forEach(btn => {
-    btn.addEventListener('click', () => {
-      document.querySelectorAll('.color-swatch').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      selectedColor = btn.dataset.color;
-      if (outputArea.classList.contains('visible')) generateQR();
+  // ── Color swatches + custom hex ──
+  const swatches      = document.querySelectorAll('.color-swatch');
+  const customHex     = document.getElementById('custom-color-input');
+  const customPicker  = document.getElementById('custom-color-picker');
+  const customPreview = document.getElementById('custom-color-preview');
+  const customChip    = document.getElementById('custom-color-chip');
+
+  function applyColor(color, fromHexField) {
+    selectedColor = color;
+    const lower = color.toLowerCase();
+    let matchesPreset = false;
+    swatches.forEach(b => {
+      const match = b.dataset.color.toLowerCase() === lower;
+      b.classList.toggle('active', match);
+      if (match) matchesPreset = true;
     });
+    customChip.classList.toggle('active', !matchesPreset);
+    customPreview.style.background = color;
+    customPicker.value = lower;
+    customHex.classList.remove('invalid');
+    if (!fromHexField) customHex.value = lower;
+    if (outputArea.classList.contains('visible')) generateQR();
+  }
+
+  swatches.forEach(btn => {
+    btn.addEventListener('click', () => applyColor(btn.dataset.color));
   });
+
+  function parseHexColor(value) {
+    const m = /^#?([0-9a-fA-F]{6})$/.exec(value.trim());
+    return m ? '#' + m[1].toLowerCase() : null;
+  }
+
+  customHex.addEventListener('input', () => {
+    const color = parseHexColor(customHex.value);
+    customHex.classList.toggle('invalid', customHex.value.trim() !== '' && !color);
+    if (color) applyColor(color, true);
+  });
+
+  function commitCustomHex() {
+    const raw = customHex.value.trim();
+    const color = parseHexColor(raw);
+    if (color) { applyColor(color); customHex.value = color; return; }
+    if (raw !== '') showToast('Enter a valid hex colour, e.g. #F5D0C9');
+    customHex.value = selectedColor.toLowerCase();
+    customHex.classList.remove('invalid');
+  }
+  customHex.addEventListener('keydown', e => { if (e.key === 'Enter') commitCustomHex(); });
+  customHex.addEventListener('blur', commitCustomHex);
+
+  customPicker.addEventListener('input', () => applyColor(customPicker.value));
+
+  applyColor(selectedColor);
 
   // ── Example chips ──
   document.querySelectorAll('.chip[data-example]').forEach(chip => {
@@ -99,16 +144,26 @@
       });
   });
 
+  // WCAG relative luminance, 0 (black) to 1 (white)
+  function relativeLuminance(hex) {
+    const lin = v => {
+      v /= 255;
+      return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+    };
+    const r = lin(parseInt(hex.slice(1, 3), 16));
+    const g = lin(parseInt(hex.slice(3, 5), 16));
+    const b = lin(parseInt(hex.slice(5, 7), 16));
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  }
+
   function generateQR() {
     const text = input.value.trim();
     if (!text) { input.focus(); shakeInput(); return; }
 
     const size = parseInt(sizeSelect.value, 10);
 
-    // Use darker background for preview if foreground is white
-    const previewLight = selectedColor.toLowerCase() === '#ffffff'
-      ? '#111111'
-      : '#ffffff';
+    // Very light foregrounds need a dark preview background to stay visible
+    const previewLight = relativeLuminance(selectedColor) > 0.45 ? '#111111' : '#ffffff';
 
     qrContainer.innerHTML = '';
     currentQR = null;
