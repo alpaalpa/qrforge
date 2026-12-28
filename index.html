@@ -82,7 +82,7 @@
         <span class="option-label">Color</span>
         <div class="color-row" role="group" aria-label="QR code color">
           <button class="color-swatch active" data-color="#0D1C14" style="background:#0D1C14;" aria-label="Ink" title="Ink"></button>
-          <button class="color-swatch" data-color="#ffffff" style="background:#ffffff;" aria-label="White" title="Teal"></button>
+          <button class="color-swatch" data-color="#ffffff" style="background:#ffffff;" aria-label="White" title="White"></button>
           <button class="color-swatch" data-color="#00C4B0" style="background:#00C4B0;" aria-label="Teal" title="Teal"></button>
           <button class="color-swatch" data-color="#292e6b" style="background:#292e6b;" aria-label="Indigo" title="Indigo"></button>
           <button class="color-swatch" data-color="#72abc4" style="background:#72abc4;" aria-label="Horizon" title="Horizon"></button>
@@ -90,7 +90,27 @@
           <button class="color-swatch" data-color="#55b279" style="background:#55b279;" aria-label="Jade" title="Jade"></button>
           <button class="color-swatch" data-color="#bad255" style="background:#bad255;" aria-label="Lime" title="Lime"></button>
           <button class="color-swatch" data-color="#c0a987" style="background:#c0a987;" aria-label="Sand" title="Sand"></button>
+          <button class="color-swatch" data-color="#F5D0C9" style="background:#F5D0C9;" aria-label="Blush" title="Blush"></button>
         </div>
+      </div>
+      <div class="option-group option-group-logo">
+        <span class="option-label">Logo</span>
+        <label class="logo-toggle" for="logo-toggle">
+          <input type="checkbox" id="logo-toggle">
+          <span>Embed logo</span>
+        </label>
+        <input
+          class="logo-file-input"
+          id="logo-file-input"
+          type="file"
+          accept="image/png"
+          aria-label="Upload logo PNG"
+          disabled
+        >
+        <p class="logo-file-name" id="logo-file-name">No PNG selected</p>
+        <p class="logo-help" id="logo-help">
+          Recommended: square PNG between 128x128 and 512x512. Keep the visible mark inside roughly 20% of the QR width for better scan reliability.
+        </p>
       </div>
     </div>
   </div>

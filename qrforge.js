@@ -22,6 +22,10 @@
   // ── State ──
   let selectedColor = '#000000';
   let currentQR = null;
+  let logoEnabled = false;
+  let logoImage = null;
+  let logoObjectUrl = '';
+  const LOGO_SIZE_RATIO = 0.2;
   const input       = document.getElementById('qr-input');
   const genBtn      = document.getElementById('generate-btn');
   const sizeSelect  = document.getElementById('size-select');
@@ -30,6 +34,9 @@
   const qrLabel     = document.getElementById('qr-label');
   const dlBtn       = document.getElementById('download-btn');
   const copyBtn     = document.getElementById('copy-btn');
+  const logoToggle  = document.getElementById('logo-toggle');
+  const logoInput   = document.getElementById('logo-file-input');
+  const logoFileName = document.getElementById('logo-file-name');
 
   // ── Color swatches ──
   document.querySelectorAll('.color-swatch').forEach(btn => {
@@ -57,32 +64,79 @@
     if (outputArea.classList.contains('visible')) generateQR();
   });
 
+  logoToggle.addEventListener('change', () => {
+    logoEnabled = logoToggle.checked;
+    logoInput.disabled = !logoEnabled;
+    if (!logoEnabled && outputArea.classList.contains('visible')) generateQR();
+  });
+
+  logoInput.addEventListener('change', () => {
+    const [file] = logoInput.files || [];
+    if (!file) {
+      clearLogoImage();
+      logoFileName.textContent = 'No PNG selected';
+      if (outputArea.classList.contains('visible')) generateQR();
+      return;
+    }
+
+    if (file.type !== 'image/png') {
+      logoInput.value = '';
+      showToast('Please upload a PNG file for logo embedding.');
+      return;
+    }
+
+    loadLogoImage(file)
+      .then(img => {
+        logoImage = img;
+        logoFileName.textContent = file.name;
+        if (outputArea.classList.contains('visible')) generateQR();
+      })
+      .catch(() => {
+        logoInput.value = '';
+        clearLogoImage();
+        logoFileName.textContent = 'No PNG selected';
+        showToast('Could not read this PNG. Please try another file.');
+      });
+  });
+
   function generateQR() {
     const text = input.value.trim();
     if (!text) { input.focus(); shakeInput(); return; }
 
     const size = parseInt(sizeSelect.value, 10);
 
-    qrContainer.innerHTML = '';
-    currentQR = null;
-
     // Use darker background for preview if foreground is white
     const previewLight = selectedColor.toLowerCase() === '#ffffff'
       ? '#111111'
       : '#ffffff';
 
+    qrContainer.innerHTML = '';
+    currentQR = null;
+
     try {
-      currentQR = new QRCode(qrContainer, {
+      const tempMount = document.createElement('div');
+      currentQR = new QRCode(tempMount, {
         text: text,
         width: size,
         height: size,
         colorDark: selectedColor,
         colorLight: previewLight,
-        correctLevel: QRCode.CorrectLevel.M,
+        correctLevel: logoEnabled ? QRCode.CorrectLevel.H : QRCode.CorrectLevel.M,
       });
     } catch (e) {
       showToast('Could not generate QR — text may be too long.');
       return;
+    }
+
+    const previewCanvas = createQRCodeCanvas({ backgroundColor: previewLight });
+    if (!previewCanvas) {
+      showToast('Could not render QR preview.');
+      return;
+    }
+    qrContainer.appendChild(previewCanvas);
+
+    if (logoEnabled && !logoImage) {
+      showToast('Logo enabled. Upload a PNG to embed it.');
     }
 
     const maxLen = 60;
@@ -93,8 +147,7 @@
     outputArea.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }
 
-  // ── Create transparent QR canvas ──
-  function createTransparentQRCanvas() {
+  function createQRCodeCanvas(options) {
     if (!currentQR || !currentQR._oQRCode) return null;
 
     const qrModel = currentQR._oQRCode;
@@ -115,8 +168,12 @@
     const ctx = canvas.getContext('2d');
     if (!ctx) return null;
 
-    // Transparent background
-    ctx.clearRect(0, 0, size, size);
+    if (options && options.backgroundColor) {
+      ctx.fillStyle = options.backgroundColor;
+      ctx.fillRect(0, 0, size, size);
+    } else {
+      ctx.clearRect(0, 0, size, size);
+    }
     ctx.imageSmoothingEnabled = false;
     ctx.fillStyle = selectedColor;
 
@@ -136,13 +193,101 @@
       }
     }
 
+    paintLogo(canvas);
+
     return canvas;
+  }
+
+  function paintLogo(canvas) {
+    if (!logoEnabled || !logoImage) return;
+
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    const qrSize = canvas.width;
+    const logoSize = Math.max(24, Math.round(qrSize * LOGO_SIZE_RATIO));
+    const inset = Math.max(4, Math.round(logoSize * 0.14));
+    const plateSize = logoSize + inset * 2;
+    const plateX = Math.round((qrSize - plateSize) / 2);
+    const plateY = Math.round((qrSize - plateSize) / 2);
+    const radius = Math.max(6, Math.round(plateSize * 0.18));
+
+    // Light plate behind the logo improves scanner reliability with transparent logos.
+    ctx.save();
+    ctx.fillStyle = '#ffffff';
+    roundedRect(ctx, plateX, plateY, plateSize, plateSize, radius);
+    ctx.fill();
+    ctx.restore();
+
+    const x = Math.round((qrSize - logoSize) / 2);
+    const y = Math.round((qrSize - logoSize) / 2);
+
+    const sourceW = logoImage.naturalWidth || logoImage.width;
+    const sourceH = logoImage.naturalHeight || logoImage.height;
+    let drawW = logoSize;
+    let drawH = logoSize;
+
+    if (sourceW > 0 && sourceH > 0) {
+      const scale = Math.min(logoSize / sourceW, logoSize / sourceH);
+      drawW = Math.max(1, Math.round(sourceW * scale));
+      drawH = Math.max(1, Math.round(sourceH * scale));
+    }
+
+    const drawX = x + Math.round((logoSize - drawW) / 2);
+    const drawY = y + Math.round((logoSize - drawH) / 2);
+
+    // Keep QR modules crisp but smooth the raster logo when scaling.
+    ctx.save();
+    ctx.imageSmoothingEnabled = true;
+    if ('imageSmoothingQuality' in ctx) ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(logoImage, drawX, drawY, drawW, drawH);
+    ctx.restore();
+  }
+
+  function roundedRect(ctx, x, y, width, height, radius) {
+    const r = Math.min(radius, width / 2, height / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + width - r, y);
+    ctx.arcTo(x + width, y, x + width, y + r, r);
+    ctx.lineTo(x + width, y + height - r);
+    ctx.arcTo(x + width, y + height, x + width - r, y + height, r);
+    ctx.lineTo(x + r, y + height);
+    ctx.arcTo(x, y + height, x, y + height - r, r);
+    ctx.lineTo(x, y + r);
+    ctx.arcTo(x, y, x + r, y, r);
+    ctx.closePath();
+  }
+
+  function loadLogoImage(file) {
+    return new Promise((resolve, reject) => {
+      const objectUrl = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        if (logoObjectUrl) URL.revokeObjectURL(logoObjectUrl);
+        logoObjectUrl = objectUrl;
+        resolve(img);
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(objectUrl);
+        reject(new Error('Could not load image'));
+      };
+      img.src = objectUrl;
+    });
+  }
+
+  function clearLogoImage() {
+    logoImage = null;
+    if (logoObjectUrl) {
+      URL.revokeObjectURL(logoObjectUrl);
+      logoObjectUrl = '';
+    }
   }
 
   // ── Download ──
   dlBtn.addEventListener('click', () => {
     if (!currentQR) return;
-    const transparentCanvas = createTransparentQRCanvas();
+    const transparentCanvas = createQRCodeCanvas();
     if (!transparentCanvas) return;
     const a = document.createElement('a');
     a.download = 'qrcode.png';
@@ -154,7 +299,7 @@
   // ── Copy to clipboard ──
   copyBtn.addEventListener('click', () => {
     if (!currentQR) return;
-    const transparentCanvas = createTransparentQRCanvas();
+    const transparentCanvas = createQRCodeCanvas();
     if (!transparentCanvas) { showToast('Copy not supported in this browser.'); return; }
     transparentCanvas.toBlob(blob => {
       if (!blob) { showToast('Could not copy image.'); return; }
@@ -173,10 +318,10 @@
   const toastEl = document.getElementById('toast');
   let toastTimer;
   function showToast(msg) {
-    clearTimeout(toastimer);
+    clearTimeout(toastTimer);
     toastEl.textContent = msg;
     toastEl.classList.add('show');
-    toastimer = setTimeout(() => toastEl.classList.remove('show'), 2800);
+    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2800);
   }
 
   // ── Shake animation for empty input ──

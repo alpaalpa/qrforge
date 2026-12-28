@@ -206,6 +206,48 @@ main {
 .option-group { display: flex; flex-direction: column; gap: var(--space-1); }
 .option-label { font-size: var(--text-xs); color: var(--color-text-muted); font-weight: 500; }
 
+.option-group-logo {
+  flex: 1;
+  min-width: 220px;
+  gap: var(--space-2);
+}
+
+.logo-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--color-text);
+}
+
+.logo-toggle input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--color-primary);
+}
+
+.logo-file-input {
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+
+.logo-file-input:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.logo-file-name {
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+
+.logo-help {
+  font-size: var(--text-xs);
+  color: var(--color-text-faint);
+  line-height: 1.4;
+  max-width: 40ch;
+}
+
 .size-select {
   padding: var(--space-2) var(--space-3);
   background: var(--color-bg);
@@ -217,7 +259,15 @@ main {
 }
 .size-select:focus { outline: none; border-color: var(--color-primary); }
 
-.color-row { display: flex; gap: var(--space-2); }
+.color-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  background: var(--color-surface-offset);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: 6px;
+}
 .color-swatch {
   width: 28px; height: 28px;
   border-radius: var(--radius-sm);
